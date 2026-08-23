@@ -1,0 +1,6 @@
+[2026-08-22T14:10:04.000Z] [INIT] Deep Copilot debug log started. file=c:\Users\megha\New folder (2)\New folder\.deep-copilot\logs\session-2026-08-22T14-10-04-000Z.log
+[2026-08-22T14:10:04.000Z] [ACTIVATE] {"version":"0.43.1"}
+[2026-08-22T14:10:04.001Z] [PROVIDERS_LOADED] {"count":4,"ids":["anthropic","custom","deepseek","openai"]}
+[2026-08-22T14:10:04.002Z] [TERMINAL_MONITOR_STARTED] {}
+[2026-08-22T14:10:04.002Z] [STATUSBAR_REGISTERED] {"id":"deepseekAgent.statusBar"}
+[2026-08-22T14:10:04.007Z] [INLINE_COMPLETION_REGISTERED]

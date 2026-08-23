@@ -1,0 +1,113 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Redeploy corrected CertiTrust build",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"--prod",
+				"dist",
+				"--yes"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Alias corrected build to CertiTrust URL",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"alias",
+				"set",
+				"https://dist-4ljkbmw8a-meghanap621-7246s-projects.vercel.app",
+				"certitrust-red.vercel.app"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Deploy Antigravity CertiTrust UI",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"--prod",
+				"dist",
+				"--yes"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Alias Antigravity UI to CertiTrust URL",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"alias",
+				"set",
+				"https://dist-h17rhmktl-meghanap621-7246s-projects.vercel.app",
+				"certitrust-red.vercel.app"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Deploy expanded CertiTrust features",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"--prod",
+				"dist",
+				"--yes"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Alias expanded build to CertiTrust URL",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"alias",
+				"set",
+				"https://dist-3o8vcezmc-meghanap621-7246s-projects.vercel.app",
+				"certitrust-red.vercel.app"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Deploy bulk details and attachment fix",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"--prod",
+				"dist",
+				"--yes"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Alias bulk build to CertiTrust URL",
+			"type": "shell",
+			"command": "npx.cmd",
+			"args": [
+				"vercel",
+				"alias",
+				"set",
+				"https://dist-hl0hbg1h8-meghanap621-7246s-projects.vercel.app",
+				"certitrust-red.vercel.app"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

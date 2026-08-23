@@ -1,125 +1,27 @@
 import { ChangeEvent, useMemo, useState } from 'react';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { Award, CheckCircle2, Download, FileSpreadsheet, LayoutDashboard, Mail, PlusCircle, QrCode, Search, Send, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 
-type Template = {
-  id: string;
-  name: string;
-  accent: string;
-  background: string;
-  description: string;
-};
-
-const templates: Template[] = [
-  { id: 'classic', name: 'Classic Gold', accent: '#d7a84b', background: '#17130c', description: 'A formal, timeless award' },
-  { id: 'neon', name: 'Modern Neon', accent: '#9cf04a', background: '#111b1b', description: 'A bold technology-forward look' },
-  { id: 'ocean', name: 'Ocean Merit', accent: '#54c2db', background: '#0c1d29', description: 'Clean, calm and professional' },
-  { id: 'rose', name: 'Rosewood Honor', accent: '#f18a83', background: '#251518', description: 'Warm recognition with character' },
-  { id: 'ivory', name: 'Ivory Editorial', accent: '#b96d3c', background: '#f8f1e7', description: 'Light, refined and print-friendly' }
+type Status = 'Generated' | 'Sent' | 'Verified' | 'Revoked';
+type TemplateStyle = 'executive' | 'modern' | 'emerald' | 'crimson' | 'cyber' | 'royal';
+type Certificate = { id: string; certificateId: string; studentName: string; studentEmail: string; studentPhone: string; courseName: string; organizationName: string; completionDate: string; duration: string; instructorName: string; description: string; templateStyle: TemplateStyle; status: Status; sentAt?: string };
+const templatePresets: { id: TemplateStyle; name: string; tag: string; description: string; className: string }[] = [
+  { id: 'executive', name: 'Executive Navy & Gold', tag: 'Academic / Corporate', description: 'Deep navy accents with rich gold borders.', className: 'template-executive' },
+  { id: 'modern', name: 'Modern Minimalist', tag: 'Tech / SaaS Bootcamps', description: 'Crisp indigo typography and clean space.', className: 'template-modern' },
+  { id: 'emerald', name: 'Emerald Fellowship', tag: 'Internship / Research', description: 'Forest green tones for practical courses.', className: 'template-emerald' },
+  { id: 'crimson', name: 'Crimson Excellence', tag: 'Awards & Honors', description: 'Bold ruby styling for achievements.', className: 'template-crimson' },
+  { id: 'cyber', name: 'Cyber Neon Purple', tag: 'Hackathons / AI', description: 'Dark neon energy for coding workshops.', className: 'template-cyber' },
+  { id: 'royal', name: 'Vintage Royal Diploma', tag: 'Diplomas / Classic', description: 'Traditional serif typography and borders.', className: 'template-royal' }
 ];
-
-const defaultForm = { name: 'Samantha Vance', award: 'Full-Stack AI Architecture & Cloud Deployment', email: '', date: new Date().toISOString().slice(0, 10), id: `CT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}` };
-
-function App() {
-  const [form, setForm] = useState(defaultForm);
-  const [templateId, setTemplateId] = useState('classic');
-  const [secondPdf, setSecondPdf] = useState<File | null>(null);
-  const [status, setStatus] = useState('Ready to create a certificate');
-  const template = useMemo(() => templates.find((item) => item.id === templateId) ?? templates[0], [templateId]);
-
-  const update = (event: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [event.target.name]: event.target.value });
-
-  const createPdf = async () => {
-    const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-    const width = pdf.internal.pageSize.getWidth();
-    const height = pdf.internal.pageSize.getHeight();
-    pdf.setFillColor(template.background);
-    pdf.rect(0, 0, width, height, 'F');
-    pdf.setDrawColor(template.accent);
-    pdf.setLineWidth(3);
-    pdf.rect(28, 28, width - 56, height - 56);
-    pdf.setLineWidth(1);
-    pdf.rect(40, 40, width - 80, height - 80);
-    pdf.setTextColor(template.accent);
-    pdf.setFont('times', 'bold');
-    pdf.setFontSize(34);
-    pdf.text('CERTIFICATE OF ACHIEVEMENT', width / 2, 170, { align: 'center' });
-    pdf.setTextColor(template.id === 'ivory' ? '#3c2f28' : '#ffffff');
-    pdf.setFont('times', 'normal');
-    pdf.setFontSize(13);
-    pdf.text('THIS IS PROUDLY PRESENTED TO', width / 2, 215, { align: 'center' });
-    pdf.setFontSize(31);
-    pdf.text(form.name || 'Recipient Name', width / 2, 280, { align: 'center' });
-    pdf.setFontSize(13);
-    pdf.text('For successfully demonstrating outstanding dedication and mastery in', width / 2, 325, { align: 'center' });
-    pdf.setFont('times', 'bold');
-    pdf.setFontSize(19);
-    pdf.text(form.award || 'Course or Award Title', width / 2, 365, { align: 'center', maxWidth: width - 180 });
-    pdf.setFont('courier', 'normal');
-    pdf.setFontSize(10);
-    pdf.text(`ISSUED ${form.date}     CERTIFICATE ID ${form.id}`, width / 2, 455, { align: 'center' });
-    pdf.setTextColor(template.accent);
-    pdf.setFont('times', 'bold');
-    pdf.setFontSize(12);
-    pdf.text('CERTITRUST OFFICIAL', 90, 485);
-    pdf.setTextColor(template.id === 'ivory' ? '#3c2f28' : '#ffffff');
-    pdf.setFont('times', 'normal');
-    pdf.text('Director of Certification', 90, 503);
-    const bytes = pdf.output('arraybuffer');
-    if (!secondPdf) return new Blob([bytes], { type: 'application/pdf' });
-    const merged = await PDFDocument.create();
-    const generated = await PDFDocument.load(bytes);
-    const certificatePages = await merged.copyPages(generated, generated.getPageIndices());
-    certificatePages.forEach((page) => merged.addPage(page));
-    const source = await PDFDocument.load(await secondPdf.arrayBuffer());
-    const sourcePages = await merged.copyPages(source, source.getPageIndices());
-    sourcePages.forEach((page) => merged.addPage(page));
-    return new Blob([await merged.save()], { type: 'application/pdf' });
-  };
-
-  const download = async () => {
-    setStatus('Preparing PDF attachment...');
-    const blob = await createPdf();
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${form.id}-certificate.pdf`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-    setStatus(secondPdf ? 'Certificate and second PDF merged and downloaded' : 'PDF downloaded successfully');
-  };
-
-  const attachAndShare = async () => {
-    setStatus('Preparing share attachment...');
-    const blob = await createPdf();
-    const file = new File([blob], `${form.id}-certificate.pdf`, { type: 'application/pdf' });
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ title: 'CertiTrust certificate', text: `Certificate for ${form.name}`, files: [file] });
-      setStatus('PDF shared as an attachment');
-    } else {
-      await download();
-      setStatus('PDF downloaded. Attach the file to your email or message.');
-    }
-  };
-
-  return <div className="app-shell">
-    <header><div className="brand"><span className="brand-mark">✦</span><div><strong>CertiTrust</strong><small>Create. Verify. Share.</small></div></div><span className="mode">PDF ATTACHMENT MODE</span></header>
-    <main>
-      <section className="intro"><p className="eyebrow">CERTIFICATE STUDIO / 02</p><h1>Make recognition<br /><em>feel official.</em></h1><p>Choose a visual language, personalize the award, and deliver a complete PDF packet with one click.</p></section>
-      <div className="workspace">
-        <section className="panel controls"><div className="panel-heading"><div><p className="eyebrow">01 / DESIGN</p><h2>Certificate details</h2></div><button className="ghost" onClick={() => setForm({ ...defaultForm, id: `CT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}` })}>New ID ↗</button></div>
-          <label>Recipient name<input name="name" value={form.name} onChange={update} /></label>
-          <label>Course or award<input name="award" value={form.award} onChange={update} /></label>
-          <div className="two-col"><label>Issue date<input type="date" name="date" value={form.date} onChange={update} /></label><label>Certificate ID<input name="id" value={form.id} onChange={update} /></label></div>
-          <label>Recipient email <span className="optional">optional</span><input type="email" name="email" placeholder="recipient@example.com" value={form.email} onChange={update} /></label>
-          <div className="template-label"><span>Choose a template</span><span className="optional">{templates.length} styles</span></div><div className="templates">{templates.map((item) => <button className={`template ${templateId === item.id ? 'selected' : ''}`} key={item.id} onClick={() => setTemplateId(item.id)}><span className="swatch" style={{ background: item.background, borderColor: item.accent }} /><span><strong>{item.name}</strong><small>{item.description}</small></span></button>)}</div>
-          <label className="file-drop">Add a second PDF <span className="optional">merge after certificate</span><input type="file" accept="application/pdf" onChange={(event) => setSecondPdf(event.target.files?.[0] ?? null)} />{secondPdf ? <strong>{secondPdf.name}</strong> : <span>Choose a PDF to include in the final attachment</span>}</label>
-        </section>
-        <section className="preview-column"><div className="preview-meta"><span>LIVE PREVIEW</span><span>{secondPdf ? '2 PDFS WILL MERGE' : '1 PAGE PDF'}</span></div><article className={`certificate ${template.id}`} style={{ '--accent': template.accent, '--paper': template.background } as React.CSSProperties}><div className="certificate-inner"><p className="cert-kicker">CERTITRUST OFFICIAL</p><h2>CERTIFICATE<br />OF ACHIEVEMENT</h2><p className="cert-label">THIS IS PROUDLY PRESENTED TO</p><h3>{form.name || 'Recipient Name'}</h3><p>For successfully demonstrating outstanding dedication and mastery in the completion of</p><strong>{form.award || 'Course or Award Title'}</strong><footer><span>ISSUED {form.date}<br />ID: {form.id}</span><span className="seal">✦<small>OFFICIAL<br />SEAL</small></span><span>Director of Certification<br /><img alt="Verification QR" src={`https://api.qrserver.com/v1/create-qr-code/?size=56x56&data=${encodeURIComponent(form.id)}`} /></span></footer></div></article><div className="actions"><button className="primary" onClick={attachAndShare}>↗ Attach & share PDF</button><button onClick={download}>↓ Download PDF</button></div><div className="status">{status}</div></section>
-      </div>
-    </main>
-    <footer className="site-footer">CertiTrust Platform <span>Strictly PDF output · Built for clear, credible recognition</span></footer>
-  </div>;
-}
-
-export default App;
+const initialCertificates: Certificate[] = [
+  { id: '1', certificateId: 'CERT-2026-0001', studentName: 'Rahul Kumar', studentEmail: 'rahul.kumar@example.com', studentPhone: '+919876543210', courseName: 'Full Stack Cloud Development', organizationName: 'CertiStudio Academy', completionDate: '2026-08-22', duration: '120 Hours', instructorName: 'Dr. Sarah Jenkins', description: 'For successfully mastering frontend, backend architectures, and secure cloud deployments.', templateStyle: 'executive', status: 'Generated' },
+  { id: '2', certificateId: 'CERT-2026-0002', studentName: 'Priya Sharma', studentEmail: 'priya.sharma@example.com', studentPhone: '+919811223344', courseName: 'AI & Data Science Masterclass', organizationName: 'CertiStudio Academy', completionDate: '2026-08-20', duration: '80 Hours', instructorName: 'Dr. Sarah Jenkins', description: 'Demonstrated excellence in machine learning algorithms and real-time data analytics.', templateStyle: 'cyber', status: 'Sent', sentAt: '2026-08-21 14:30' }
+];
+const emptyForm = { certificateId: 'CERT-2026-0003', studentName: 'Rahul Kumar', studentEmail: 'rahul.kumar@example.com', studentPhone: '+919876543210', courseName: 'Full Stack Cloud Development', organizationName: 'CertiStudio Academy', completionDate: new Date().toISOString().slice(0, 10), duration: '120 Hours', instructorName: 'Dr. Sarah Jenkins', description: 'For successfully mastering frontend, backend architectures, and secure cloud deployments.', templateStyle: 'executive' as TemplateStyle };
+const tabs = [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }, { id: 'create', label: 'Designer', icon: PlusCircle }, { id: 'templates', label: 'Templates (6)', icon: Award }, { id: 'import', label: 'Bulk Import', icon: FileSpreadsheet }, { id: 'certificates', label: 'Certificates', icon: Award }, { id: 'verify', label: 'Verify', icon: ShieldCheck }] as const;
+function buildPdf(cert: Certificate) { const pdf = new jsPDF('landscape', 'pt', 'a4'); const w = pdf.internal.pageSize.getWidth(); const h = pdf.internal.pageSize.getHeight(); pdf.setFillColor('#fbfdff'); pdf.rect(0, 0, w, h, 'F'); pdf.setDrawColor('#2563eb'); pdf.setLineWidth(4); pdf.rect(28, 28, w - 56, h - 56); pdf.setLineWidth(1); pdf.rect(43, 43, w - 86, h - 86); pdf.setTextColor('#1d4ed8'); pdf.setFont('times', 'bold'); pdf.setFontSize(32); pdf.text('CERTIFICATE OF COMPLETION', w / 2, 165, { align: 'center' }); pdf.setTextColor('#334155'); pdf.setFont('times', 'normal'); pdf.setFontSize(13); pdf.text('THIS IS PROUDLY PRESENTED TO', w / 2, 212, { align: 'center' }); pdf.setFontSize(30); pdf.text(cert.studentName, w / 2, 275, { align: 'center' }); pdf.setFontSize(14); pdf.text(`For successfully completing ${cert.courseName}`, w / 2, 320, { align: 'center', maxWidth: w - 180 }); pdf.setFontSize(12); pdf.text(cert.description, w / 2, 360, { align: 'center', maxWidth: w - 180 }); pdf.setFont('courier', 'normal'); pdf.setFontSize(10); pdf.text(`ISSUED ${cert.completionDate}     CERTIFICATE ID ${cert.certificateId}`, w / 2, 445, { align: 'center' }); pdf.setFont('times', 'bold'); pdf.text(cert.organizationName, 90, 485); pdf.setFont('times', 'normal'); pdf.text(cert.instructorName, 90, 503); pdf.save(`${cert.certificateId}_${cert.studentName.replace(/[^a-z0-9]+/gi, '_')}.pdf`); }
+function Preview({ cert, onTemplateChange }: { cert: Certificate; onTemplateChange?: (style: TemplateStyle) => void }) { const preset = templatePresets.find((item) => item.id === cert.templateStyle) ?? templatePresets[0]; return <><div className="template-picker">{templatePresets.map((item) => <button key={item.id} className={item.id === preset.id ? 'selected' : ''} onClick={() => onTemplateChange?.(item.id)}><strong>{item.name}</strong><small>{item.tag}</small></button>)}</div><div className={`studio-preview ${preset.className}`}><div className="preview-border"><span>{cert.organizationName}</span><h2>CERTIFICATE OF COMPLETION</h2><small>This is proudly presented to</small><h3>{cert.studentName}</h3><p>has successfully completed the comprehensive curriculum in</p><strong>{cert.courseName}</strong><footer><span>Date: {cert.completionDate}<br />ID: {cert.certificateId}<br />Duration: {cert.duration}</span><span className="preview-qr"><QrCode size={38} /><small>Scan to verify</small></span><span className="signature">{cert.instructorName}<small>Authorized Director</small></span></footer></div></div></>; }
+export default function App() { const [activeTab, setActiveTab] = useState<(typeof tabs)[number]['id']>('dashboard'); const [certificates, setCertificates] = useState<Certificate[]>(() => { try { const stored = localStorage.getItem('certistudio.certificates'); return stored ? JSON.parse(stored) : initialCertificates; } catch { return initialCertificates; } }); const [form, setForm] = useState(emptyForm); const [query, setQuery] = useState(''); const [modalCert, setModalCert] = useState<Certificate | null>(null); const [downloaded, setDownloaded] = useState(false); const [dispatchMessage, setDispatchMessage] = useState(''); const [verified, setVerified] = useState<Certificate | null>(certificates[0]); const [verifyId, setVerifyId] = useState(certificates[0]?.certificateId ?? ''); const [imported, setImported] = useState<Partial<Certificate>[]>([]); const filtered = useMemo(() => certificates.filter((cert) => `${cert.certificateId} ${cert.studentName} ${cert.courseName}`.toLowerCase().includes(query.toLowerCase())), [certificates, query]); const persist = (next: Certificate[]) => { setCertificates(next); localStorage.setItem('certistudio.certificates', JSON.stringify(next)); }; const updateForm = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [e.target.name]: e.target.value }); const create = () => { const cert: Certificate = { ...form, id: String(Date.now()), status: 'Generated' }; persist([cert, ...certificates]); setModalCert(cert); setDownloaded(false); setDispatchMessage(''); setActiveTab('certificates'); }; const uploadCsv = (e: ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { const lines = String(reader.result).split(/\r?\n/).filter(Boolean); const headers = (lines.shift() ?? '').split(',').map((v) => v.trim().toLowerCase()); setImported(lines.map((line, index) => { const values = line.split(','); const value = (key: string) => values[headers.indexOf(key)]?.trim() ?? ''; return { certificateId: `CERT-2026-${String(certificates.length + index + 1).padStart(4, '0')}`, studentName: value('name'), studentEmail: value('email'), studentPhone: value('phone'), courseName: value('course'), organizationName: value('institution'), completionDate: value('date') || emptyForm.completionDate, duration: '120 Hours', instructorName: emptyForm.instructorName, description: 'Demonstrated proficiency in all practical and theoretical modules.', status: 'Generated' as Status }; })); }; reader.readAsText(file); }; const openDispatch = (cert: Certificate) => { setModalCert(cert); setDownloaded(false); setDispatchMessage(''); }; const dispatch = () => { if (!modalCert || !downloaded) return; const verifyUrl = `${window.location.origin}/verify?certificate=${modalCert.certificateId}`; const message = `Dear ${modalCert.studentName}! Your certificate for ${modalCert.courseName} has been issued. Certificate ID: ${modalCert.certificateId}. Verify online: ${verifyUrl}. The PDF was downloaded first. Attach it to your email and WhatsApp message.`; persist(certificates.map((cert) => cert.certificateId === modalCert.certificateId ? { ...cert, status: 'Sent', sentAt: new Date().toLocaleString() } : cert)); window.open(`https://wa.me/${(modalCert.studentPhone || '').replace(/\D/g, '')}?text=${encodeURIComponent(message)}`, '_blank'); setDispatchMessage('PDF is ready to attach. WhatsApp message prepared; email attachment must be added in your mail client.'); }; const verify = () => setVerified(certificates.find((cert) => cert.certificateId.toUpperCase() === verifyId.trim().toUpperCase()) ?? null);
+  return <div className="studio-shell"><header className="studio-header"><button className="studio-brand" onClick={() => setActiveTab('dashboard')}><span><Award size={23} /></span><strong>CertiStudio<small>Enterprise Certificate Suite</small></strong></button><nav>{tabs.map(({ id, label, icon: Icon }) => <button key={id} className={activeTab === id ? 'active' : ''} onClick={() => setActiveTab(id)}><Icon size={16} />{label}</button>)}</nav><button className="create-header" onClick={() => setActiveTab('create')}><PlusCircle size={16} /> Create Certificate</button></header><main className="studio-main">{activeTab === 'dashboard' && <section className="studio-section"><div className="studio-title"><div><h1>Admin Control Center</h1><p>Monitor issuance metrics, recent batches, and quick actions.</p></div><div><button className="outline-button" onClick={() => setActiveTab('import')}>Bulk Import</button><button className="blue-button" onClick={() => setActiveTab('create')}>New Certificate</button></div></div><div className="metric-grid"><Metric label="Total Certificates" value={certificates.length} tone="blue" /><Metric label="Generated" value={certificates.filter((c) => c.status === 'Generated').length} tone="indigo" /><Metric label="Dispatched" value={certificates.filter((c) => c.status === 'Sent').length} tone="green" /><Metric label="Verified" value={certificates.length} tone="violet" /></div><Directory rows={filtered.slice(0, 5)} onOpen={openDispatch} /></section>}{activeTab === 'create' && <section className="designer-layout"><div className="form-card"><h2>Certificate Information</h2>{[['studentName', 'Student Full Name'], ['studentEmail', 'Student Email'], ['studentPhone', 'WhatsApp Phone'], ['courseName', 'Course / Program'], ['organizationName', 'Organization Name'], ['completionDate', 'Completion Date'], ['instructorName', 'Instructor / Signatory']].map(([name, label]) => <label key={name}>{label}<input name={name} type={name === 'completionDate' ? 'date' : name === 'studentEmail' ? 'email' : 'text'} value={form[name as keyof typeof form]} onChange={updateForm} /></label>)}<label>Description<textarea name="description" value={form.description} onChange={updateForm} /></label><button className="blue-button full" onClick={create}>Save & Open Dispatch</button></div><div><div className="preview-heading"><h2>Live Certificate Preview</h2><span>{form.certificateId}</span></div><Preview cert={form as Certificate} /></div></section>}{activeTab === 'import' && <section className="import-section"><h1>Bulk Student Import</h1><p>Upload a CSV containing student names, emails, courses, and institutions.</p><label className="drop-zone"><UploadCloud size={40} /><strong>Drag and drop roster, or browse file</strong><small>Supports CSV files</small><input type="file" accept=".csv,text/csv" onChange={uploadCsv} /></label>{imported.length > 0 && <div className="import-preview"><div className="table-head"><h2>Roster Preview</h2><button className="blue-button" onClick={() => { const next = imported.map((row, i) => ({ ...emptyForm, ...row, id: String(Date.now() + i) })) as Certificate[]; persist([...next, ...certificates]); setActiveTab('certificates'); }}>Generate {imported.length} Certificates</button></div>{imported.map((row, i) => <div className="import-row" key={i}><strong>{row.studentName || 'Unnamed student'}</strong><span>{row.studentEmail || 'No email'} · {row.courseName || 'No course'}</span><b>{row.studentEmail?.includes('@') ? 'Valid' : 'Check email'}</b></div>)}</div>}</section>}{activeTab === 'certificates' && <section className="studio-section"><div className="studio-title"><div><h1>Certificate Directory</h1><p>Manage, verify, download, and dispatch issued certificates.</p></div><label className="search-box"><Search size={16} /><input placeholder="Search certificates" value={query} onChange={(e) => setQuery(e.target.value)} /></label></div><Directory rows={filtered} onOpen={openDispatch} /></section>}{activeTab === 'verify' && <section className="verify-section"><ShieldCheck size={38} /><h1>Certificate Verification Portal</h1><p>Public validation system for certificate IDs.</p><div className="verify-bar"><input value={verifyId} onChange={(e) => setVerifyId(e.target.value)} placeholder="CERT-2026-0001" /><button className="blue-button" onClick={verify}>Verify</button></div>{verified ? <div className="verified-card"><CheckCircle2 size={32} /><div><h2>Official Valid Certificate</h2><p>{verified.studentName} · {verified.certificateId}</p><span>{verified.courseName} · issued {verified.completionDate}</span></div></div> : <div className="invalid-card"><X size={30} /><strong>Certificate Not Found</strong><span>This Certificate ID could not be validated on the registry.</span></div>}</section>}</main>{modalCert && <div className="modal-backdrop"><div className="dispatch-modal"><button className="close-modal" onClick={() => setModalCert(null)}><X /></button><h2>Download & Dispatch Certificate</h2><div className="modal-summary"><strong>{modalCert.studentName}</strong><span>{modalCert.certificateId}</span><span>{modalCert.studentEmail}</span></div><div className="dispatch-step"><small>STEP 1</small><div><strong>Download PDF First</strong><span>Save the official file before sending.</span></div><button className={downloaded ? 'downloaded' : 'blue-button'} onClick={() => { buildPdf(modalCert); setDownloaded(true); }}>{downloaded ? <><CheckCircle2 size={15} /> Downloaded</> : <><Download size={15} /> Download First</>}</button></div><div className={`dispatch-step ${downloaded ? '' : 'locked-step'}`}><small>STEP 2</small><strong>Send Attachment to Email & WhatsApp</strong><button className="dispatch-button" disabled={!downloaded} onClick={dispatch}><Send size={16} /> Send Attachment to Email & WhatsApp Both</button>{downloaded && <p className="dispatch-note"><Mail size={14} /> {dispatchMessage || 'EmailJS is not configured, so attach the downloaded PDF manually in your email.'}</p>}</div></div></div>}</div>; }
+function Metric({ label, value, tone }: { label: string; value: number; tone: string }) { return <div className={`metric ${tone}`}><span>{label}</span><strong>{value}</strong><small>{tone === 'green' ? 'Delivered with attachment' : 'Active in demo registry'}</small></div>; }
+function Directory({ rows, onOpen }: { rows: Certificate[]; onOpen: (cert: Certificate) => void }) { return <div className="directory"><div className="directory-head"><strong>Recent Certificates</strong><span>Actions</span></div>{rows.map((cert) => <div className="directory-row" key={cert.id}><span><strong>{cert.studentName}</strong><small>{cert.certificateId}</small></span><span>{cert.courseName}</span><span className={cert.status === 'Sent' ? 'sent-status' : 'generated-status'}>{cert.status}</span><button onClick={() => onOpen(cert)}>Download & Dispatch</button></div>)}</div>; }

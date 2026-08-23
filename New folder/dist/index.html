@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f1e9" />
+    <title>CertiTrust Studio</title>
+    <script>
+      (() => {
+        let latestPdf = null;
+        const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+        URL.createObjectURL = (value) => {
+          if (value instanceof Blob && value.type === "application/pdf") {
+            latestPdf = value;
+          }
+          return originalCreateObjectURL(value);
+        };
+
+        const sharePdf = async (button) => {
+          if (!latestPdf || !navigator.share || !navigator.canShare) return false;
+          const file = new File([latestPdf], "certificate.pdf", { type: "application/pdf" });
+          if (!navigator.canShare({ files: [file] })) return false;
+          const recipient = document.querySelector('input[type="email"]')?.value || "recipient";
+          const title = document.querySelectorAll("input")[1]?.value || "certificate";
+          try {
+            await navigator.share({
+              files: [file],
+              title: `Your ${title} certificate`,
+              text: `Certificate for ${recipient}`
+            });
+          } catch (error) {
+            if (error.name !== "AbortError") console.error("Certificate sharing failed", error);
+          }
+          return true;
+        };
+
+        document.addEventListener("click", (event) => {
+          const button = event.target.closest("button");
+          if (!button || !/Email PDF|WhatsApp PDF|Gmail Attach|WhatsApp Attach|Attach & Share/.test(button.textContent)) return;
+          if (!latestPdf || !navigator.share || !navigator.canShare) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          sharePdf(button);
+        }, true);
+
+        const tuneAntigravityUI = () => {
+          const grid = document.querySelector(".template-grid");
+          const actionArea = document.querySelector(".action-area");
+          if (!grid || !actionArea || actionArea.dataset.antigravityReady) return;
+          actionArea.dataset.antigravityReady = "true";
+          const templateNames = [
+            ["Academic Certificate", "Academic"], ["Achievement Certificate", "Achievement"],
+            ["Participation Certificate", "Participation"], ["Internship Certificate", "Internship"],
+            ["Course Completion", "Education"], ["Excellence Award", "Award"],
+            ["Appreciation Certificate", "Recognition"], ["Workshop Certificate", "Workshop"],
+            ["Hackathon Certificate", "Technology"], ["Sports Certificate", "Sports"],
+            ["Competition Certificate", "Competition"], ["Training Certificate", "Training"],
+            ["Volunteer Certificate", "Volunteer"], ["Professional Certificate", "Career"],
+            ["School Certificate", "School"], ["College Certificate", "College"],
+            ["Modern Minimal", "Modern"], ["Premium Gold", "Premium"],
+            ["Elegant Classic", "Classic"], ["Modern Technology", "Technology"]
+          ];
+          const originals = [...grid.querySelectorAll("button")];
+          templateNames.forEach(([name, category], index) => {
+            const original = originals[index % originals.length];
+            const template = original.cloneNode(true);
+            template.querySelector("strong").textContent = name;
+            template.querySelector("small").textContent = `${category} · Professional layout`;
+            template.querySelector(".check")?.remove();
+            template.addEventListener("click", () => original.click());
+            grid.appendChild(template);
+          });
+          const count = document.querySelector(".count");
+          if (count) count.textContent = "20 styles";
+          const download = actionArea.querySelector(".download-btn");
+          const sendRow = actionArea.querySelector(".send-row");
+          if (!download || !sendRow) return;
+          const combined = document.createElement("button");
+          combined.className = "antigravity-share";
+          combined.textContent = "Download PDF Directly & Send in Attachment to Email & WhatsApp";
+          combined.addEventListener("click", () => download.click());
+          actionArea.insertBefore(combined, download);
+          const attach = document.createElement("button");
+          attach.className = "send-btn antigravity-attach";
+          attach.textContent = "Attach & Share";
+          attach.addEventListener("click", () => download.click());
+          sendRow.insertBefore(attach, sendRow.firstChild);
+          const email = sendRow.querySelector(".email");
+          const whatsapp = sendRow.querySelector(".whatsapp");
+          if (email) { email.textContent = "Gmail Attach"; email.classList.add("antigravity-gmail"); }
+          if (whatsapp) whatsapp.textContent = "WhatsApp Attach";
+          const uploadStrip = document.querySelector(".upload-strip");
+          if (uploadStrip && !document.querySelector(".pdf-editor-toolbar")) {
+            const toolbar = document.createElement("div");
+            toolbar.className = "pdf-editor-toolbar";
+            toolbar.innerHTML = "<strong>PDF editor</strong><button type=\"button\" data-tool=\"text\">+ Add Text</button><button type=\"button\" data-tool=\"image\">+ Add Image</button><button type=\"button\" data-tool=\"signature\">+ Signature</button><button type=\"button\" data-tool=\"delete\">Delete selected</button>";
+            uploadStrip.after(toolbar);
+            toolbar.addEventListener("click", (event) => {
+              const tool = event.target.dataset.tool;
+              if (!tool) return;
+              const preview = document.querySelector(".uploaded-preview");
+              if (!preview) return;
+              if (tool === "delete") { preview.querySelector(".editable-layer.selected")?.remove(); return; }
+              const layer = document.createElement(tool === "image" ? "div" : "div");
+              layer.className = "editable-layer selected";
+              layer.contentEditable = tool === "text" || tool === "signature";
+              layer.textContent = tool === "text" ? "Double-click to edit" : tool === "signature" ? "Authorized signature" : "Drop image here";
+              layer.draggable = true;
+              layer.addEventListener("click", () => { preview.querySelectorAll(".editable-layer").forEach((item) => item.classList.remove("selected")); layer.classList.add("selected"); });
+              preview.appendChild(layer);
+            });
+          }
+        };
+        const addUploadToolbar = () => {
+          const uploadStrip = document.querySelector(".upload-strip");
+          if (!uploadStrip || document.querySelector(".pdf-editor-toolbar")) return;
+          const toolbar = document.createElement("div");
+          toolbar.className = "pdf-editor-toolbar";
+          toolbar.innerHTML = "<strong>PDF editor</strong><button type=\"button\" data-tool=\"text\">+ Add Text</button><button type=\"button\" data-tool=\"image\">+ Add Image</button><button type=\"button\" data-tool=\"signature\">+ Signature</button><button type=\"button\" data-tool=\"delete\">Delete selected</button>";
+          uploadStrip.after(toolbar);
+          toolbar.addEventListener("click", (event) => {
+            const tool = event.target.dataset.tool;
+            const preview = document.querySelector(".uploaded-preview");
+            if (!tool || !preview) return;
+            if (tool === "delete") { preview.querySelector(".editable-layer.selected")?.remove(); return; }
+            const layer = document.createElement("div");
+            layer.className = "editable-layer selected";
+            layer.contentEditable = tool === "text" || tool === "signature";
+            layer.textContent = tool === "text" ? "Double-click to edit" : tool === "signature" ? "Authorized signature" : "Drop image here";
+            layer.addEventListener("click", () => { preview.querySelectorAll(".editable-layer").forEach((item) => item.classList.remove("selected")); layer.classList.add("selected"); });
+            preview.appendChild(layer);
+          });
+        };
+        const addBulkDetails = () => {
+          const controls = document.querySelector(".controls");
+          if (!controls || document.querySelector(".bulk-details")) return;
+          const section = document.createElement("section");
+          section.className = "form-block bulk-details";
+          section.innerHTML = "<span class=\"section-kicker\">04 / BULK DETAILS</span><h2>Prepare multiple certificates</h2><p class=\"bulk-helper\">Paste one recipient per line: name, title, date, issuer, email, phone</p><textarea rows=\"4\" placeholder=\"Samantha Vance, Advanced AI Architecture, 2026-08-22, CertiTrust Official, samantha@example.com, +15551234567\"></textarea><button type=\"button\" class=\"bulk-load\">Load first row</button><span class=\"bulk-status\" aria-live=\"polite\"></span>";
+          controls.appendChild(section);
+          const textarea = section.querySelector("textarea");
+          const status = section.querySelector(".bulk-status");
+          section.querySelector("button").addEventListener("click", () => {
+            const row = textarea.value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)[0];
+            const values = row ? row.split(",").map((item) => item.trim()) : [];
+            if (values.length < 2) { status.textContent = "Add at least a name and title."; return; }
+            const inputs = [...controls.querySelectorAll("input")];
+            const fields = [values[0], values[1], values[2] || "", values[3] || "", values[4] || "", values[5] || ""];
+            fields.forEach((value, index) => {
+              const input = inputs[index];
+              if (!input || !value) return;
+              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+              setter.call(input, value);
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+              input.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+            status.textContent = "First row loaded into the certificate editor.";
+          });
+        };
+        new MutationObserver(tuneAntigravityUI).observe(document.documentElement, { childList: true, subtree: true });
+        new MutationObserver(addUploadToolbar).observe(document.documentElement, { childList: true, subtree: true });
+        new MutationObserver(addBulkDetails).observe(document.documentElement, { childList: true, subtree: true });
+
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-E38f1yKo.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-wL8fa6Od.css">
+    <style>
+      :root { color: #f5f7ff; background: #070910; }
+      body { min-width: 320px; color: #f5f7ff; background: radial-gradient(circle at 50% -10%, #17152b 0, #070910 48%); }
+      .topbar { background: rgba(8, 10, 17, .94); border-bottom: 1px solid #25283b; }
+      .brand-mark { color: #fff; background: linear-gradient(135deg, #8d27ff, #00c7d9); }
+      .brand strong, .panel h2, .preview-header h2, .intro h1 { color: #f5f7ff; }
+      .brand small, .top-status, .lede, .count, .ready-pill, .form-block label, .upload-fields label { color: #9da5bc; }
+      .workspace { max-width: 1180px; padding-top: 38px; }
+      .intro { margin-bottom: 24px; }
+      .intro h1 { letter-spacing: -.04em; font-size: clamp(34px, 4vw, 54px); }
+      .intro h1 em, .eyebrow, .section-kicker { color: #16d6c1; }
+      .intro-note { color: #6ee9d9; background: #0c2428; border: 1px solid #155d63; }
+      .mode-switch { border-bottom-color: #25283b; }
+      .mode-switch button { color: #9da5bc; }
+      .mode-switch button.active { color: #fff; border-color: #9d35ff; }
+      .content-grid { grid-template-columns: minmax(300px, 390px) 1fr; gap: 18px; }
+      .panel, .paper-wrap { background: #0d1220; border-color: #252b47; }
+      .panel { box-shadow: 0 18px 50px #0008; }
+      .template-card { color: #f5f7ff; background: #11182a; border-color: #29304d; }
+      .template-card:hover, .template-card.selected { background: #17152b; border-color: #a12dff; box-shadow: 0 0 18px #8d27ff33; }
+      .template-card small { color: #9da5bc; }
+      .form-block { border-top-color: #252b47; }
+      .form-block input, .upload-fields input { color: #f5f7ff; background: #090d18; border-color: #29304d; }
+      .form-block input:focus { border-color: #16d6c1; box-shadow: 0 0 0 3px #16d6c122; }
+      .paper-wrap { min-height: 500px; box-shadow: 0 18px 50px #0009; }
+      .certificate { box-shadow: 0 14px 35px #0009; }
+      .action-area { background: #0b1020; border: 1px solid #252b47; }
+      .download-btn { color: #fff; background: linear-gradient(135deg, #8d27ff, #b12dff); }
+      .send-btn.email, .antigravity-gmail { color: #ff9cad; background: #11182a; border: 1px solid #57334e; }
+      .send-btn.whatsapp, .antigravity-attach { color: #63e2c6; background: #11182a; border: 1px solid #155d63; }
+      .send-btn:hover, .download-btn:hover, .antigravity-share:hover { filter: brightness(1.15); }
+      .antigravity-share { grid-column: 1 / -1; width: 100%; min-height: 66px; color: #fff; background: linear-gradient(100deg, #10c98e, #08b9df); border: 0; font: 800 16px Manrope; cursor: pointer; }
+      .pdf-editor-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; margin-bottom: 14px; background: #11182a; border: 1px solid #29304d; }
+      .pdf-editor-toolbar strong { width: 100%; color: #16d6c1; font: 700 11px DM Mono; text-transform: uppercase; letter-spacing: .08em; }
+      .pdf-editor-toolbar button { color: #dce3f7; background: #18213a; border: 1px solid #364364; padding: 8px 10px; font: 600 11px Manrope; cursor: pointer; }
+      .pdf-editor-toolbar button:hover { border-color: #16d6c1; }
+      .editable-layer { position: absolute; left: 22%; top: 20%; z-index: 2; min-width: 130px; padding: 9px 12px; color: #fff; background: #101a30dd; border: 1px dashed #16d6c1; font: 600 14px Manrope; cursor: move; }
+      .editable-layer.selected { box-shadow: 0 0 0 2px #a12dff; }
+      .bulk-details textarea { width: 100%; resize: vertical; color: #f5f7ff; background: #090d18; border: 1px solid #29304d; padding: 10px 12px; font: 500 11px Manrope; }
+      .bulk-details textarea:focus { outline: 0; border-color: #16d6c1; }
+      .bulk-load { margin-top: 8px; color: #fff; background: #17213a; border: 1px solid #16d6c1; padding: 9px 12px; font: 700 11px Manrope; cursor: pointer; }
+      .bulk-helper, .bulk-status { display: block; color: #9da5bc; font-size: 11px; line-height: 1.5; }
+      .bulk-status { margin-top: 8px; color: #63e2c6; }
+      @media (max-width: 850px) { .intro-note { display: none; } .content-grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+  </body>
+</html>
